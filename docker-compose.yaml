@@ -43,18 +43,3 @@ services:
       - '5050:80'
     depends_on:
       - db
-
-  sonarqube:
-    env_file:
-      - .env
-    image: sonarqube
-    restart: always
-    container_name: sonarqube
-    environment:
-      - SONARQUBE_JDBC_URL=${SONARQUBE_JDBC_URL}
-      - SONARQUBE_JDBC_USERNAME=${SONARQUBE_JDBC_USERNAME}
-      - SONARQUBE_JDBC_PASSWORD=${SONARQUBE_JDBC_PASSWORD}
-    ports:
-      - '9000:9000'
-    depends_on:
-      - db
