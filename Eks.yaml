@@ -52,6 +52,9 @@ jobs:
       - name: Image scan
         run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
 
+      - name: Check if container is running and remove
+        run: docker ps -a | grep app | awk '{print $1}' | xargs docker rm -f
+
       - name: Deploy to container
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
 
@@ -77,7 +80,7 @@ jobs:
       #   uses: actions/checkout@v2
       #   with:
       #     fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
-      
+
       # - name: Deploy to EKS
       #   run: |
       #     aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
