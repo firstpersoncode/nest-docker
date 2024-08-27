@@ -14,8 +14,8 @@ jobs:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
       - name: Stop and remove container
         run: |
-          docker ps -a | grep app | awk '{print $1}' | xargs docker stop
-          docker ps -a | grep app | awk '{print $1}' | xargs docker rm -f
+          docker stop app
+          docker rm app
 
       - name: Update kubeconfig
         run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}

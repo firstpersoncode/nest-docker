@@ -1,0 +1,64 @@
+name: Build,Analyze,Scan,Deploy
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    name: Build
+    runs-on: [self-hosted]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - name: Build and analyze with SonarQube
+        uses: sonarsource/sonarqube-scan-action@master
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      # If you wish to fail your job when the Quality Gate is red, uncomment the
+      # following lines. This would typically be used to fail a deployment.
+      - uses: sonarsource/sonarqube-quality-gate-action@master
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: npm install dependency
+        run: npm install
+      # - name: Trivy file scan
+      #   run: trivy fs . > trivyfs.txt
+      - name: Docker Build and push
+        run: |
+          docker build -t nest-docker .
+          docker tag nest-docker ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
+          docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/nest-docker
+        env:
+          DOCKER_CLI_ACI: 1
+
+  deploy:
+    needs: build
+    name: Deploy
+    runs-on: [self-hosted]
+    steps:
+      - name: docker pull image
+        run: docker pull ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
+
+      # - name: Image scan
+      #   run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
+
+      - name: Check container and remove
+        run: |
+          docker stop app
+          docker rm app
+
+      - name: Deploy to container
+        run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
+
+      - name: Update kubeconfig
+        run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
+
+      - name: Deploy to kubernetes
+        run: kubectl apply -f deployment.service.yaml
