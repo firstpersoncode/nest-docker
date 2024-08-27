@@ -122,6 +122,12 @@ resource "aws_security_group" "lb_sg" {
   }
 }
 
+# Create a Key Pair (Optional: Required for SSH Access)
+resource "aws_key_pair" "deployer_key" {
+  key_name   = "deployer-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
 # Create 2 EC2 Instances with Ubuntu 22.04 LTS
 resource "aws_instance" "app_instances" {
   count         = 2
