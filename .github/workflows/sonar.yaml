@@ -53,8 +53,9 @@ jobs:
         run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
 
       - name: Check container and remove
-        run: docker ps -a | grep app | awk '{print $1}' | xargs docker stop
-        run: docker ps -a | grep app | awk '{print $1}' | xargs docker rm -f
+        run: |
+          docker ps -a | grep app | awk '{print $1}' | xargs docker stop
+          docker ps -a | grep app | awk '{print $1}' | xargs docker rm -f
 
       - name: Deploy to container
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
