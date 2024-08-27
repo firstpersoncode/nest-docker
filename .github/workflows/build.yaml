@@ -30,22 +30,22 @@ jobs:
       # - name: Trivy file scan
       #   run: trivy fs . > trivyfs.txt
       - name: Docker Build and push
-        env:
-          APP_NAME: ${{ env.APP_NAME }}
-          APP_HOST: ${{ env.APP_HOST }}
-          APP_PORT: ${{ env.APP_PORT }}
-          POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
-          POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
-          POSTGRES_NAME: ${{ secrets.POSTGRES_NAME }}
-          ALLOWED_ORIGINS: ${{ env.ALLOWED_ORIGINS }}
+        # env:
+        #   APP_NAME: ${{ env.APP_NAME }}
+        #   APP_HOST: ${{ env.APP_HOST }}
+        #   APP_PORT: ${{ env.APP_PORT }}
+        #   POSTGRES_HOST: ${{ secrets.POSTGRES_HOST }}
+        #   POSTGRES_PORT: ${{ secrets.POSTGRES_PORT }}
+        #   POSTGRES_NAME: ${{ secrets.POSTGRES_NAME }}
+        #   ALLOWED_ORIGINS: ${{ env.ALLOWED_ORIGINS }}
         run: |
-          echo "APP_NAME=${{ $APP_NAME }}" > .env
-          echo "APP_HOST=${{ $APP_HOST }}" >> .env
-          echo "APP_PORT=${{ $APP_PORT }}" >> .env
-          echo "POSTGRES_HOST=${{ $POSTGRES_HOST }}" >> .env
-          echo "POSTGRES_PORT=${{ $POSTGRES_PORT }}" >> .env
-          echo "POSTGRES_NAME=${{ $POSTGRES_NAME }}" >> .env
-          echo "ALLOWED_ORIGINS=${{ $ALLOWED_ORIGINS }}" >> .env
+          echo "APP_NAME=${{ env.APP_NAME }}" > .env
+          echo "APP_HOST=${{ env.APP_HOST }}" >> .env
+          echo "APP_PORT=${{ env.APP_PORT }}" >> .env
+          echo "POSTGRES_HOST=${{ secrets.POSTGRES_HOST }}" >> .env
+          echo "POSTGRES_PORT=${{ secrets.POSTGRES_PORT }}" >> .env
+          echo "POSTGRES_NAME=${{ secrets.POSTGRES_NAME }}" >> .env
+          echo "ALLOWED_ORIGINS=${{ env.ALLOWED_ORIGINS }}" >> .env
           docker build -t nest-docker .
           docker tag nest-docker ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
           docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
