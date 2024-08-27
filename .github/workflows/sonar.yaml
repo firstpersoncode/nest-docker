@@ -1,12 +1,11 @@
 name: Scan
 
 on:
-  on:
-    pull_request:
-      branches:
-        - master
-      types:
-        - opened
+  pull_request:
+    branches:
+      - master
+    types:
+      - opened
 
 jobs:
   build:
