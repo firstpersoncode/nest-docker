@@ -55,7 +55,6 @@ resource "aws_instance" "app_instances" {
                 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
                 nvm --version
                 nvm install node
-                docker run -d --name sonar -p 9000:9000 sonarqube:lts-community
               EOF
 }
 
