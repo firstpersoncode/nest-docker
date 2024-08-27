@@ -1,4 +1,4 @@
-name: Build
+name: Build,Analyze,Scan,Deploy
 
 on:
   push:
