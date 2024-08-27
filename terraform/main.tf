@@ -37,7 +37,7 @@ data "aws_subnet" "existing_subnet_2" {
 # Create Subnets if they don't exist
 resource "aws_subnet" "subnet_1" {
   count             = data.aws_subnet.existing_subnet_1.id == "" ? 1 : 0
-  vpc_id            = aws_vpc.main[count.index].id
+  vpc_id            = aws_vpc.main[0].id
   cidr_block        = "10.0.1.0/24"
   availability_zone = "ap-southeast-1a"
   tags = {
@@ -47,7 +47,7 @@ resource "aws_subnet" "subnet_1" {
 
 resource "aws_subnet" "subnet_2" {
   count             = data.aws_subnet.existing_subnet_2.id == "" ? 1 : 0
-  vpc_id            = aws_vpc.main[count.index].id
+  vpc_id            = aws_vpc.main[0].id
   cidr_block        = "10.0.2.0/24"
   availability_zone = "ap-southeast-1b"
   tags = {
@@ -66,7 +66,7 @@ data "aws_internet_gateway" "existing_igw" {
 # Create Internet Gateway if it doesn't exist
 resource "aws_internet_gateway" "main" {
   count = data.aws_internet_gateway.existing_igw.id == "" ? 1 : 0
-  vpc_id = aws_vpc.main[count.index].id
+  vpc_id = aws_vpc.main[0].id
   tags = {
     Name = "main-igw"
   }
@@ -83,11 +83,11 @@ data "aws_route_table" "existing_route_table" {
 # Create Route Table if it doesn't exist
 resource "aws_route_table" "main" {
   count = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
-  vpc_id = aws_vpc.main[count.index].id
+  vpc_id = aws_vpc.main[0].id
 
   route {
     cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.main.id
+    gateway_id = aws_internet_gateway.main[0].id
   }
 
   tags = {
@@ -98,13 +98,13 @@ resource "aws_route_table" "main" {
 # Associate Subnets with Route Table
 resource "aws_route_table_association" "subnet_1_association" {
   count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
-  subnet_id      = aws_subnet.subnet_1.id
+  subnet_id      = aws_subnet.subnet_1[0].id
   route_table_id = aws_route_table.main.id
 }
 
 resource "aws_route_table_association" "subnet_2_association" {
   count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
-  subnet_id      = aws_subnet.subnet_2.id
+  subnet_id      = aws_subnet.subnet_2[0].id
   route_table_id = aws_route_table.main.id
 }
 
@@ -128,7 +128,7 @@ resource "aws_security_group" "instance_sg" {
   count        = data.aws_security_group.existing_instance_sg.id == "" ? 1 : 0
   name_prefix  = "instance-sg"
   description  = "Security group for EC2 instances"
-  vpc_id       = aws_vpc.main[count.index].id
+  vpc_id       = aws_vpc.main[0].id
 
   ingress {
     from_port   = 22
@@ -161,7 +161,7 @@ resource "aws_security_group" "lb_sg" {
   count        = data.aws_security_group.existing_lb_sg.id == "" ? 1 : 0
   name_prefix  = "lb-sg"
   description  = "Security group for load balancer"
-  vpc_id       = aws_vpc.main[count.index].id
+  vpc_id       = aws_vpc.main[0].id
 
   ingress {
     from_port   = 80
@@ -206,9 +206,9 @@ resource "aws_instance" "app_instances" {
   count         = 2
   ami           = "ami-0d0cdd678c2a3e7cc"  # Ubuntu 22.04 LTS AMI for ap-southeast-1
   instance_type = "t2.medium"
-  key_name      = aws_key_pair.deployer_key.key_name
-  subnet_id     = element([aws_subnet.subnet_1.id, aws_subnet.subnet_2.id], count.index)
-  security_groups = [aws_security_group.instance_sg.name]
+  key_name      = aws_key_pair.deployer_key[0].key_name
+  subnet_id     = element([aws_subnet.subnet_1[0].id, aws_subnet.subnet_2[0].id], count.index)
+  security_groups = [aws_security_group.instance_sg[0].name]
 
   tags = {
     Name = "app-instance-${count.index + 1}"
@@ -287,8 +287,8 @@ resource "aws_lb" "app_lb" {
   name                = "app-lb"
   internal            = false
   load_balancer_type  = "application"
-  security_groups     = [aws_security_group.lb_sg.id]
-  subnets             = [aws_subnet.subnet_1.id, aws_subnet.subnet_2.id]
+  security_groups     = [aws_security_group.lb_sg[0].id]
+  subnets             = [aws_subnet.subnet_1[0].id, aws_subnet.subnet_2[0].id]
 
   enable_deletion_protection = false
 }
@@ -298,7 +298,7 @@ resource "aws_lb_target_group" "app_tg" {
   name        = "app-tg"
   port        = 8000
   protocol    = "HTTP"
-  vpc_id      = aws_vpc.main[count.index].id
+  vpc_id      = aws_vpc.main[0].id
   target_type = "instance"
 
   health_check {
