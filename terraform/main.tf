@@ -99,13 +99,13 @@ resource "aws_route_table" "main" {
 resource "aws_route_table_association" "subnet_1_association" {
   count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
   subnet_id      = aws_subnet.subnet_1[0].id
-  route_table_id = aws_route_table.main.id
+  route_table_id = aws_route_table.main[0].id
 }
 
 resource "aws_route_table_association" "subnet_2_association" {
   count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
   subnet_id      = aws_subnet.subnet_2[0].id
-  route_table_id = aws_route_table.main.id
+  route_table_id = aws_route_table.main[0].id
 }
 
 # Fetch existing Security Groups
@@ -321,7 +321,7 @@ resource "aws_lb_target_group_attachment" "app_tg_attachment" {
 
 # Create Listener for Load Balancer
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.app_lb.arn
+  load_balancer_arn = aws_lb.app_lb[0].arn
   port              = "80"
   protocol          = "HTTP"
 
@@ -332,5 +332,5 @@ resource "aws_lb_listener" "http" {
 }
 
 output "lb_dns_name" {
-  value = aws_lb.app_lb.dns_name
+  value = aws_lb.app_lb[0].dns_name
 }
