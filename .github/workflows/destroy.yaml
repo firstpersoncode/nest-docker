@@ -15,8 +15,8 @@ jobs:
       - name: Stop and remove container
         run: docker stop app || true && docker rm app || true
 
-      - name: Update kubeconfig
-        run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
+      # - name: Update kubeconfig
+      #   run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
 
-      - name: Destroy kubernetes
-        run: kubectl delete -f deployment.service.yaml
+      # - name: Destroy kubernetes
+      #   run: kubectl delete -f deployment.service.yaml
