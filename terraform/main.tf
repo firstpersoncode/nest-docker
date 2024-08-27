@@ -1,23 +1,67 @@
-provider "aws" {
-  region = "ap-southeast-1"
+
+# Data sources
+data "aws_vpcs" "all_vpcs" {}
+
+data "aws_subnets" "all_subnets" {
+  vpc_id = aws_vpc.main.id
+}
+
+data "aws_internet_gateways" "all_internet_gateways" {}
+
+data "aws_route_tables" "all_route_tables" {
+  filters {
+    name   = "vpc-id"
+    values = [aws_vpc.main.id]
+  }
+}
+
+data "aws_security_groups" "all_security_groups" {
+  filters {
+    name   = "vpc-id"
+    values = [aws_vpc.main.id]
+  }
+}
+
+data "aws_key_pairs" "all_key_pairs" {}
+
+data "aws_instances" "all_instances" {
+  filters {
+    name   = "instance-state-name"
+    values = ["running", "pending"]
+  }
+}
+
+data "aws_lb_target_groups" "all_target_groups" {
+  filters {
+    name   = "vpc-id"
+    values = [aws_vpc.main.id]
+  }
+}
+
+data "aws_lb_target_group_attachments" "all_attachments" {
+  target_group_arn = aws_lb_target_group.main.arn
+}
+
+data "aws_lb_listeners" "all_listeners" {
+  load_balancer_arn = aws_lb.main.arn
 }
 
 # VPC
 resource "aws_vpc" "main" {
-  count = length([for vpc in data.aws_vpcs.all_vpcs.ids : vpc]) > 0 ? 0 : 1
+  count = length(data.aws_vpcs.all_vpcs.ids) > 0 ? 0 : 1
   cidr_block = "10.0.0.0/16"
 }
 
 # Subnets
 resource "aws_subnet" "subnet_a" {
-  count = length([for subnet in data.aws_subnets.all_subnets.ids : subnet]) > 1 ? 0 : 1
+  count = length(data.aws_subnets.all_subnets.ids) > 1 ? 0 : 1
   vpc_id     = aws_vpc.main.id
   cidr_block = "10.0.1.0/24"
   availability_zone = "ap-southeast-1a"
 }
 
 resource "aws_subnet" "subnet_b" {
-  count = length([for subnet in data.aws_subnets.all_subnets.ids : subnet]) > 1 ? 0 : 1
+  count = length(data.aws_subnets.all_subnets.ids) > 1 ? 0 : 1
   vpc_id     = aws_vpc.main.id
   cidr_block = "10.0.2.0/24"
   availability_zone = "ap-southeast-1b"
@@ -25,13 +69,13 @@ resource "aws_subnet" "subnet_b" {
 
 # Internet Gateway
 resource "aws_internet_gateway" "main" {
-  count = length([for igw in data.aws_internet_gateways.all_internet_gateways.ids : igw]) > 0 ? 0 : 1
+  count = length(data.aws_internet_gateways.all_internet_gateways.ids) > 0 ? 0 : 1
   vpc_id = aws_vpc.main.id
 }
 
 # Route Table
 resource "aws_route_table" "main" {
-  count = length([for rt in data.aws_route_tables.all_route_tables.ids : rt]) > 0 ? 0 : 1
+  count = length(data.aws_route_tables.all_route_tables.ids) > 0 ? 0 : 1
   vpc_id = aws_vpc.main.id
 
   route {
@@ -41,32 +85,32 @@ resource "aws_route_table" "main" {
 }
 
 resource "aws_route_table_association" "subnet_a" {
-  count = length([for assoc in data.aws_route_table_associations.all_associations.ids : assoc]) > 0 ? 0 : 1
+  count = length([for assoc in data.aws_route_tables.all_route_tables.ids : assoc]) > 0 ? 0 : 1
   subnet_id      = aws_subnet.subnet_a.id
   route_table_id = aws_route_table.main.id
 }
 
 resource "aws_route_table_association" "subnet_b" {
-  count = length([for assoc in data.aws_route_table_associations.all_associations.ids : assoc]) > 0 ? 0 : 1
+  count = length([for assoc in data.aws_route_tables.all_route_tables.ids : assoc]) > 0 ? 0 : 1
   subnet_id      = aws_subnet.subnet_b.id
   route_table_id = aws_route_table.main.id
 }
 
 # Security Groups
 resource "aws_security_group" "ec2_sg" {
-  count = length([for sg in data.aws_security_groups.all_security_groups.ids : sg]) > 0 ? 0 : 1
+  count = length(data.aws_security_groups.all_security_groups.ids) > 0 ? 0 : 1
   vpc_id = aws_vpc.main.id
 }
 
 resource "aws_security_group" "lb_sg" {
-  count = length([for sg in data.aws_security_groups.all_security_groups.ids : sg]) > 0 ? 0 : 1
+  count = length(data.aws_security_groups.all_security_groups.ids) > 0 ? 0 : 1
   vpc_id = aws_vpc.main.id
 }
 
 # Key Pair
 resource "aws_key_pair" "main" {
-  count = length([for key in data.aws_key_pairs.all_key_pairs.keys : key]) > 0 ? 0 : 1
-  key_name   = "deployer-key"
+  count = length(data.aws_key_pairs.all_key_pairs.keys) > 0 ? 0 : 1
+  key_name   = "deployer_key"
   public_key = file("~/.ssh/id_rsa.pub")
 }
 
@@ -211,7 +255,7 @@ resource "aws_instance" "instance_b" {
 
 # Load Balancer
 resource "aws_lb" "main" {
-  count = length([for lb in data.aws_lbs.all_load_balancers.ids : lb]) > 0 ? 0 : 1
+  count = length(data.aws_lb_target_groups.all_target_groups.ids) > 0 ? 0 : 1
   name               = "main-lb"
   internal           = false
   load_balancer_type = "application"
@@ -221,7 +265,7 @@ resource "aws_lb" "main" {
 
 # Target Group
 resource "aws_lb_target_group" "main" {
-  count = length([for tg in data.aws_lb_target_groups.all_target_groups.ids : tg]) > 0 ? 0 : 1
+  count = length(data.aws_lb_target_groups.all_target_groups.ids) > 0 ? 0 : 1
   name     = "main-tg"
   port     = 80
   protocol = "HTTP"
@@ -230,7 +274,7 @@ resource "aws_lb_target_group" "main" {
 
 # Listener
 resource "aws_lb_listener" "http" {
-  count = length([for listener in data.aws_lb_listeners.all_listeners.ids : listener]) > 0 ? 0 : 1
+  count = length(data.aws_lb_listeners.all_listeners.ids) > 0 ? 0 : 1
   load_balancer_arn = aws_lb.main.arn
   port              = 80
   protocol          = "HTTP"
