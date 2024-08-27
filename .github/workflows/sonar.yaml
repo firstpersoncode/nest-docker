@@ -37,3 +37,6 @@ jobs:
           docker push ${{ secrets.DOCKER_USERNAME }}/nest-docker
         env:
           DOCKER_CLI_ACI: 1
+        
+      - name: Image scan
+        run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimage.txt
