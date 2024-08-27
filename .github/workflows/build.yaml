@@ -50,9 +50,7 @@ jobs:
       #   run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
 
       - name: Check container and remove
-        run: |
-          docker stop app
-          docker rm app
+        run: docker stop app || true && docker rm app || true
 
       - name: Deploy to container
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
