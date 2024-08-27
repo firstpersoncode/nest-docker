@@ -33,7 +33,7 @@ jobs:
           docker build -t nest-docker .
           docker tag nest-docker nest-docker:latest
           docker login -u ${{ secrets.DOCKERHUB_USERNAME }} -p ${{ secrets.DOCKERHUB_TOKEN }}
-          docker push nest-docker:latest
+          docker push firstpersoncode/nest-docker:latest
         env:
           DOCKER_CLI_ACI: 1
 
