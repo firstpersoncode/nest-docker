@@ -2,16 +2,41 @@ provider "aws" {
   region = "ap-southeast-1"  # Update to your region
 }
 
-# Create a VPC
+# Fetch existing VPC
+data "aws_vpc" "existing_vpc" {
+  filter {
+    name   = "tag:Name"
+    values = ["main-vpc"]
+  }
+}
+
+# Create VPC if it doesn't exist
 resource "aws_vpc" "main" {
+  count      = data.aws_vpc.existing_vpc.id == "" ? 1 : 0
   cidr_block = "10.0.0.0/16"
   tags = {
     Name = "main-vpc"
   }
 }
 
-# Create Subnets
+# Fetch existing Subnets
+data "aws_subnet" "existing_subnet_1" {
+  filter {
+    name   = "tag:Name"
+    values = ["main-subnet-1"]
+  }
+}
+
+data "aws_subnet" "existing_subnet_2" {
+  filter {
+    name   = "tag:Name"
+    values = ["main-subnet-2"]
+  }
+}
+
+# Create Subnets if they don't exist
 resource "aws_subnet" "subnet_1" {
+  count             = data.aws_subnet.existing_subnet_1.id == "" ? 1 : 0
   vpc_id            = aws_vpc.main.id
   cidr_block        = "10.0.1.0/24"
   availability_zone = "ap-southeast-1a"
@@ -21,6 +46,7 @@ resource "aws_subnet" "subnet_1" {
 }
 
 resource "aws_subnet" "subnet_2" {
+  count             = data.aws_subnet.existing_subnet_2.id == "" ? 1 : 0
   vpc_id            = aws_vpc.main.id
   cidr_block        = "10.0.2.0/24"
   availability_zone = "ap-southeast-1b"
@@ -29,16 +55,34 @@ resource "aws_subnet" "subnet_2" {
   }
 }
 
-# Create an Internet Gateway
+# Fetch existing Internet Gateway
+data "aws_internet_gateway" "existing_igw" {
+  filter {
+    name   = "tag:Name"
+    values = ["main-igw"]
+  }
+}
+
+# Create Internet Gateway if it doesn't exist
 resource "aws_internet_gateway" "main" {
+  count = data.aws_internet_gateway.existing_igw.id == "" ? 1 : 0
   vpc_id = aws_vpc.main.id
   tags = {
     Name = "main-igw"
   }
 }
 
-# Create a Route Table
+# Fetch existing Route Table
+data "aws_route_table" "existing_route_table" {
+  filter {
+    name   = "tag:Name"
+    values = ["main-route-table"]
+  }
+}
+
+# Create Route Table if it doesn't exist
 resource "aws_route_table" "main" {
+  count = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
   vpc_id = aws_vpc.main.id
 
   route {
@@ -53,20 +97,38 @@ resource "aws_route_table" "main" {
 
 # Associate Subnets with Route Table
 resource "aws_route_table_association" "subnet_1_association" {
+  count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
   subnet_id      = aws_subnet.subnet_1.id
   route_table_id = aws_route_table.main.id
 }
 
 resource "aws_route_table_association" "subnet_2_association" {
+  count          = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
   subnet_id      = aws_subnet.subnet_2.id
   route_table_id = aws_route_table.main.id
 }
 
-# Create Security Group for EC2 Instances
+# Fetch existing Security Groups
+data "aws_security_group" "existing_instance_sg" {
+  filter {
+    name   = "tag:Name"
+    values = ["instance-sg"]
+  }
+}
+
+data "aws_security_group" "existing_lb_sg" {
+  filter {
+    name   = "tag:Name"
+    values = ["lb-sg"]
+  }
+}
+
+# Create Security Group for EC2 Instances if it doesn't exist
 resource "aws_security_group" "instance_sg" {
-  name_prefix = "instance-sg"
-  description = "Security group for EC2 instances"
-  vpc_id      = aws_vpc.main.id
+  count        = data.aws_security_group.existing_instance_sg.id == "" ? 1 : 0
+  name_prefix  = "instance-sg"
+  description  = "Security group for EC2 instances"
+  vpc_id       = aws_vpc.main.id
 
   ingress {
     from_port   = 22
@@ -94,11 +156,12 @@ resource "aws_security_group" "instance_sg" {
   }
 }
 
-# Create Security Group for Load Balancer
+# Create Security Group for Load Balancer if it doesn't exist
 resource "aws_security_group" "lb_sg" {
-  name_prefix = "lb-sg"
-  description = "Security group for load balancer"
-  vpc_id      = aws_vpc.main.id
+  count        = data.aws_security_group.existing_lb_sg.id == "" ? 1 : 0
+  name_prefix  = "lb-sg"
+  description  = "Security group for load balancer"
+  vpc_id       = aws_vpc.main.id
 
   ingress {
     from_port   = 80
@@ -120,15 +183,25 @@ resource "aws_security_group" "lb_sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  tags = {
+    Name = "lb-sg"
+  }
 }
 
-# Create a Key Pair (Optional: Required for SSH Access)
+# Fetch existing Key Pair
+data "aws_key_pair" "existing_key_pair" {
+  key_name = "deployer-key"
+}
+
+# Create Key Pair if it doesn't exist
 resource "aws_key_pair" "deployer_key" {
+  count      = data.aws_key_pair.existing_key_pair.id == "" ? 1 : 0
   key_name   = "deployer-key"
   public_key = file("~/.ssh/id_rsa.pub")
 }
 
-# Create 2 EC2 Instances with Ubuntu 22.04 LTS
+# Create EC2 Instances
 resource "aws_instance" "app_instances" {
   count         = 2
   ami           = "ami-0d0cdd678c2a3e7cc"  # Ubuntu 22.04 LTS AMI for ap-southeast-1
@@ -203,18 +276,24 @@ resource "aws_instance" "app_instances" {
               EOF
 }
 
-# Create Load Balancer
+# Fetch existing Load Balancer
+data "aws_lb" "existing_lb" {
+  name = "app-lb"
+}
+
+# Create Load Balancer if it doesn't exist
 resource "aws_lb" "app_lb" {
-  name               = "app-lb"
-  internal           = false
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.lb_sg.id]
-  subnets            = [aws_subnet.subnet_1.id, aws_subnet.subnet_2.id]
+  count               = data.aws_lb.existing_lb.id == "" ? 1 : 0
+  name                = "app-lb"
+  internal            = false
+  load_balancer_type  = "application"
+  security_groups     = [aws_security_group.lb_sg.id]
+  subnets             = [aws_subnet.subnet_1.id, aws_subnet.subnet_2.id]
 
   enable_deletion_protection = false
 }
 
-# Create Target Group and Associate EC2 Instances
+# Create Target Group
 resource "aws_lb_target_group" "app_tg" {
   name        = "app-tg"
   port        = 8000
