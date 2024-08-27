@@ -37,7 +37,7 @@ data "aws_subnet" "existing_subnet_2" {
 # Create Subnets if they don't exist
 resource "aws_subnet" "subnet_1" {
   count             = data.aws_subnet.existing_subnet_1.id == "" ? 1 : 0
-  vpc_id            = aws_vpc.main.id
+  vpc_id            = aws_vpc.main[count.index].id
   cidr_block        = "10.0.1.0/24"
   availability_zone = "ap-southeast-1a"
   tags = {
@@ -47,7 +47,7 @@ resource "aws_subnet" "subnet_1" {
 
 resource "aws_subnet" "subnet_2" {
   count             = data.aws_subnet.existing_subnet_2.id == "" ? 1 : 0
-  vpc_id            = aws_vpc.main.id
+  vpc_id            = aws_vpc.main[count.index].id
   cidr_block        = "10.0.2.0/24"
   availability_zone = "ap-southeast-1b"
   tags = {
@@ -66,7 +66,7 @@ data "aws_internet_gateway" "existing_igw" {
 # Create Internet Gateway if it doesn't exist
 resource "aws_internet_gateway" "main" {
   count = data.aws_internet_gateway.existing_igw.id == "" ? 1 : 0
-  vpc_id = aws_vpc.main.id
+  vpc_id = aws_vpc.main[count.index].id
   tags = {
     Name = "main-igw"
   }
@@ -83,7 +83,7 @@ data "aws_route_table" "existing_route_table" {
 # Create Route Table if it doesn't exist
 resource "aws_route_table" "main" {
   count = data.aws_route_table.existing_route_table.id == "" ? 1 : 0
-  vpc_id = aws_vpc.main.id
+  vpc_id = aws_vpc.main[count.index].id
 
   route {
     cidr_block = "0.0.0.0/0"
@@ -128,7 +128,7 @@ resource "aws_security_group" "instance_sg" {
   count        = data.aws_security_group.existing_instance_sg.id == "" ? 1 : 0
   name_prefix  = "instance-sg"
   description  = "Security group for EC2 instances"
-  vpc_id       = aws_vpc.main.id
+  vpc_id       = aws_vpc.main[count.index].id
 
   ingress {
     from_port   = 22
@@ -161,7 +161,7 @@ resource "aws_security_group" "lb_sg" {
   count        = data.aws_security_group.existing_lb_sg.id == "" ? 1 : 0
   name_prefix  = "lb-sg"
   description  = "Security group for load balancer"
-  vpc_id       = aws_vpc.main.id
+  vpc_id       = aws_vpc.main[count.index].id
 
   ingress {
     from_port   = 80
@@ -298,7 +298,7 @@ resource "aws_lb_target_group" "app_tg" {
   name        = "app-tg"
   port        = 8000
   protocol    = "HTTP"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = aws_vpc.main[count.index].id
   target_type = "instance"
 
   health_check {
