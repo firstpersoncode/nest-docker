@@ -84,7 +84,7 @@ jobs:
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
 
       - name: Output Load Balancer DNS
-        run: echo "Load Balancer DNS: ${{ steps.terraform.outputs.lb_dns_name }}"
+        run: echo "Load Balancer DNS ${{ steps.terraform.outputs.lb_dns_name }}"
 
       # - name: Update kubeconfig
       #   run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
