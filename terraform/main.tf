@@ -1,5 +1,62 @@
 provider "aws" {
-  region = var.aws_region
+  region = "ap-southeast-1"
+}
+
+# Create a Key Pair (Optional: Required for SSH Access)
+resource "aws_key_pair" "deployer_key" {
+  key_name   = "deployer-key"
+  public_key = file("~/.ssh/id_rsa.pub")
+}
+
+# Create 2 EC2 Instances with Ubuntu 22.04 LTS
+resource "aws_instance" "app_instances" {
+  count         = 2
+  ami           = "ami-0d0cdd678c2a3e7cc"  # Ubuntu 22.04 LTS AMI for ap-southeast-1
+  instance_type = "t2.medium"
+  key_name      = aws_key_pair.deployer_key.key_name
+  subnet_id     = element([aws_subnet.subnet_1.id, aws_subnet.subnet_2.id], count.index)
+
+  tags = {
+    Name = "app-instance-${count.index + 1}"
+  }
+
+  user_data = <<-EOF
+                #!/bin/bash
+                apt-get update -y
+                sudo apt install docker.io -y
+                sudo usermod -aG docker ubuntu
+                newgrp docker
+                sudo chmod 777 /var/run/docker.sock
+                docker version
+                sudo curl -L "https://github.com/docker/compose/releases/download/1.29.2/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+                sudo chmod +x /usr/local/bin/docker-compose
+                docker-compose --version
+                sudo apt-get install wget apt-transport-https gnupg lsb-release -y
+                wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+                echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
+                sudo apt-get update
+                sudo apt-get install trivy -y
+                sudo apt install wget -y
+                wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+                echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+                sudo apt update && sudo apt install terraform
+                curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+                sudo apt-get install unzip -y
+                unzip awscliv2.zip
+                sudo ./aws/install
+                sudo apt install nodejs -y
+                sudo apt install npm -y
+                node -v
+                npm -v
+                sudo apt update
+                curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.35.3/install.sh | bash
+                export NVM_DIR="$HOME/.nvm"
+                [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+                [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+                nvm --version
+                nvm install node
+                docker run -d --name sonar -p 9000:9000 sonarqube:lts-community
+              EOF
 }
 
 # Create a VPC
@@ -101,6 +158,7 @@ resource "aws_lb" "app_lb" {
   enable_deletion_protection = false
 }
 
+# Create Target Group and Associate EC2 Instances
 resource "aws_lb_target_group" "app_tg" {
   name        = "app-tg"
   port        = 8000
@@ -118,6 +176,15 @@ resource "aws_lb_target_group" "app_tg" {
   }
 }
 
+# Register Instances with Target Group
+resource "aws_lb_target_group_attachment" "app_tg_attachment" {
+  count            = 2
+  target_group_arn = aws_lb_target_group.app_tg.arn
+  target_id        = aws_instance.app_instances[count.index].id
+  port             = 8000
+}
+
+# Create Listener for Load Balancer
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.app_lb.arn
   port              = "80"
