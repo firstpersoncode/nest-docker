@@ -39,19 +39,32 @@ jobs:
         #   POSTGRES_NAME: ${{ secrets.POSTGRES_NAME }}
         #   ALLOWED_ORIGINS: ${{ env.ALLOWED_ORIGINS }}
         run: |
-          echo "APP_NAME=${{ vars.APP_NAME }}" > .env
-          echo "APP_HOST=${{ vars.APP_HOST }}" >> .env
-          echo "APP_PORT=${{ vars.APP_PORT }}" >> .env
+          echo "APP_NAME=${{ variables.APP_NAME }}" > .env
+          echo "APP_HOST=${{ variables.APP_HOST }}" >> .env
+          echo "APP_PORT=${{ variables.APP_PORT }}" >> .env
           echo "POSTGRES_HOST=${{ secrets.POSTGRES_HOST }}" >> .env
           echo "POSTGRES_PORT=${{ secrets.POSTGRES_PORT }}" >> .env
           echo "POSTGRES_NAME=${{ secrets.POSTGRES_NAME }}" >> .env
-          echo "ALLOWED_ORIGINS=${{ vars.ALLOWED_ORIGINS }}" >> .env
+          echo "ALLOWED_ORIGINS=${{ variables.ALLOWED_ORIGINS }}" >> .env
           docker build -t nest-docker .
           docker tag nest-docker ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
           docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
           docker push ${{ secrets.DOCKER_USERNAME }}/nest-docker
         env:
           DOCKER_CLI_ACI: 1
+        
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.4.6
+
+      - name: Terraform Init
+        run: terraform init
+        working-directory: ./terraform
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
+        working-directory: ./terraform
 
   deploy:
     needs: build
@@ -69,6 +82,9 @@ jobs:
 
       - name: Deploy to container
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
+
+      - name: Output Load Balancer DNS
+        run: echo "Load Balancer DNS: ${{ steps.terraform.outputs.lb_dns_name }}"
 
       # - name: Update kubeconfig
       #   run: aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
