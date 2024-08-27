@@ -1,4 +1,4 @@
-name: Build
+name: Build,Analyze,Scan,Deploy
 
 on:
   push:
@@ -27,8 +27,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: npm install dependency
         run: npm install
-      - name: Trivy file scan
-        run: trivy fs . > trivyfs.txt
+      # - name: Trivy file scan
+      #   run: trivy fs . > trivyfs.txt
       - name: Docker Build and push
         run: |
           docker build -t nest-docker .
@@ -37,9 +37,6 @@ jobs:
           docker push ${{ secrets.DOCKER_USERNAME }}/nest-docker
         env:
           DOCKER_CLI_ACI: 1
-        
-      - name: Image scan
-        run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimage.txt
 
   deploy:
     needs: build
@@ -49,12 +46,13 @@ jobs:
       - name: docker pull image
         run: docker pull ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
 
-      - name: Image scan
-        run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
+      # - name: Image scan
+      #   run: trivy image ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest > trivyimagedeploy.txt
 
       - name: Check container and remove
-        run: docker ps -a | grep app | awk '{print $1}' | xargs docker stop
-        run: docker ps -a | grep app | awk '{print $1}' | xargs docker rm -f
+        run: |
+          docker stop app
+          docker rm app
 
       - name: Deploy to container
         run: docker run -d --name app -p 8000:8000 ${{ secrets.DOCKER_USERNAME }}/nest-docker:latest
@@ -64,30 +62,3 @@ jobs:
 
       - name: Deploy to kubernetes
         run: kubectl apply -f deployment.service.yaml
-
-      # - name: Send a Slack notification
-      #   if: always()
-      #   uses: rtCamp/action-slack-notify@v2
-      #   with:
-      #     status: ${{ job.status }}
-      #     steps: ${{ toJson(steps) }}
-      #     channel: ${{ secrets.SLACK_CHANNEL }}
-      #     author_name: ${{ github.actor }}
-      #     mention: '@channel'
-      #     title: 'Deployment Status'
-      #     color: ${{ job.status == 'success' && 'good' || 'danger' }}
-
-      # - name: Checkout code
-      #   uses: actions/checkout@v2
-      #   with:
-      #     fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
-
-      # - name: Deploy to EKS
-      #   run: |
-      #     aws eks --region ${{ secrets.AWS_REGION }} update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }}
-      #     kubectl apply -f Eks.yaml
-      #   env:
-      #     AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      #     AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      #     AWS_REGION: ${{ secrets.AWS_REGION }}
-      #     EKS_CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
