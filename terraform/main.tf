@@ -6,43 +6,43 @@ data "aws_subnets" "all_subnets" {
   vpc_id = aws_vpc.main.id
 }
 
-data "aws_internet_gateways" "all_internet_gateways" {}
+data "aws_internet_gateway" "all_internet_gateways" {}
 
 data "aws_route_tables" "all_route_tables" {
-  filters {
+  filter {
     name   = "vpc-id"
     values = [aws_vpc.main.id]
   }
 }
 
 data "aws_security_groups" "all_security_groups" {
-  filters {
+  filter {
     name   = "vpc-id"
     values = [aws_vpc.main.id]
   }
 }
 
-data "aws_key_pairs" "all_key_pairs" {}
+data "aws_key_pair" "all_key_pairs" {}
 
 data "aws_instances" "all_instances" {
-  filters {
+  filter {
     name   = "instance-state-name"
     values = ["running", "pending"]
   }
 }
 
-data "aws_lb_target_groups" "all_target_groups" {
-  filters {
+data "aws_lb_target_group" "all_target_groups" {
+  filter {
     name   = "vpc-id"
     values = [aws_vpc.main.id]
   }
 }
 
-data "aws_lb_target_group_attachments" "all_attachments" {
+data "aws_lb_target_group_attachment" "all_attachments" {
   target_group_arn = aws_lb_target_group.main.arn
 }
 
-data "aws_lb_listeners" "all_listeners" {
+data "aws_lb_listener" "all_listeners" {
   load_balancer_arn = aws_lb.main.arn
 }
 
@@ -69,7 +69,7 @@ resource "aws_subnet" "subnet_b" {
 
 # Internet Gateway
 resource "aws_internet_gateway" "main" {
-  count = length(data.aws_internet_gateways.all_internet_gateways.ids) > 0 ? 0 : 1
+  count = length(data.aws_internet_gateway.all_internet_gateways.ids) > 0 ? 0 : 1
   vpc_id = aws_vpc.main.id
 }
 
@@ -109,7 +109,7 @@ resource "aws_security_group" "lb_sg" {
 
 # Key Pair
 resource "aws_key_pair" "main" {
-  count = length(data.aws_key_pairs.all_key_pairs.keys) > 0 ? 0 : 1
+  count = length(data.aws_key_pair.all_key_pairs.keys) > 0 ? 0 : 1
   key_name   = "deployer_key"
   public_key = file("~/.ssh/id_rsa.pub")
 }
@@ -255,7 +255,7 @@ resource "aws_instance" "instance_b" {
 
 # Load Balancer
 resource "aws_lb" "main" {
-  count = length(data.aws_lb_target_groups.all_target_groups.ids) > 0 ? 0 : 1
+  count = length(data.aws_lb_target_group.all_target_groups.ids) > 0 ? 0 : 1
   name               = "main-lb"
   internal           = false
   load_balancer_type = "application"
@@ -265,7 +265,7 @@ resource "aws_lb" "main" {
 
 # Target Group
 resource "aws_lb_target_group" "main" {
-  count = length(data.aws_lb_target_groups.all_target_groups.ids) > 0 ? 0 : 1
+  count = length(data.aws_lb_target_group.all_target_groups.ids) > 0 ? 0 : 1
   name     = "main-tg"
   port     = 80
   protocol = "HTTP"
@@ -274,7 +274,7 @@ resource "aws_lb_target_group" "main" {
 
 # Listener
 resource "aws_lb_listener" "http" {
-  count = length(data.aws_lb_listeners.all_listeners.ids) > 0 ? 0 : 1
+  count = length(data.aws_lb_listener.all_listeners.ids) > 0 ? 0 : 1
   load_balancer_arn = aws_lb.main.arn
   port              = 80
   protocol          = "HTTP"
@@ -287,14 +287,14 @@ resource "aws_lb_listener" "http" {
 
 # Target Group Registration
 resource "aws_lb_target_group_attachment" "instance_a" {
-  count = length([for attachment in data.aws_lb_target_group_attachments.all_attachments.ids : attachment]) > 0 ? 0 : 1
+  count = length([for attachment in data.aws_lb_target_group_attachment.all_attachments.ids : attachment]) > 0 ? 0 : 1
   target_group_arn = aws_lb_target_group.main.arn
   target_id        = aws_instance.instance_a.id
   port             = 80
 }
 
 resource "aws_lb_target_group_attachment" "instance_b" {
-  count = length([for attachment in data.aws_lb_target_group_attachments.all_attachments.ids : attachment]) > 0 ? 0 : 1
+  count = length([for attachment in data.aws_lb_target_group_attachment.all_attachments.ids : attachment]) > 0 ? 0 : 1
   target_group_arn = aws_lb_target_group.main.arn
   target_id        = aws_instance.instance_b.id
   port             = 80
